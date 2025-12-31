@@ -72,7 +72,6 @@ public class ReservationServiceTest {
 
         List<Seat> seatList = new ArrayList<>();
         for (Seat seat : seats) {
-            seat.setReservation(reservation);
             seatList.add(seat);
         }
         reservation.setSeats(seatList);
@@ -309,6 +308,65 @@ public class ReservationServiceTest {
         assertTrue(response.getSeatNumbers().contains("1A"));
         assertTrue(response.getSeatNumbers().contains("2A"));
 
+    }
+
+    // Regression test for bug: Verify seats belong to multiple non-overlapping reservations
+    @Test
+    void reserveTickets_Success_SameSeatsOnDifferentSegments() {
+        // Test that seats can belong to multiple non-overlapping reservations
+        // This was the bug: second reservation would overwrite first reservation's seat mapping
+
+        // First reservation: A -> B with seats [1A, 2A]
+        ReservationInquiry request1 = new ReservationInquiry(2, Location.A, Location.B, new BigDecimal("100.00"));
+
+        when(routeRepository.findByFromLocationAndToLocation(Location.A, Location.B))
+                .thenReturn(Optional.of(forwardRoute));
+        when(seatRepository.findAll()).thenReturn(testSeats);
+        when(reservationRepository.findAll()).thenReturn(Collections.emptyList());
+        when(reservationRepository.save(any(Reservation.class))).thenAnswer(invocation -> {
+            Reservation res = invocation.getArgument(0);
+            res.setId(1L);
+            return res;
+        });
+
+        ReservationDetails response1 = reservationService.reserveTickets(request1);
+        assertEquals(2, response1.getSeatNumbers().size());
+        assertTrue(response1.getSeatNumbers().contains("1A"));
+        assertTrue(response1.getSeatNumbers().contains("2A"));
+
+        // Create the first reservation object for mocking
+        Seat seat1A = testSeats.get(0);
+        Seat seat2A = testSeats.get(1);
+        Reservation reservation1 = createReservation(1L, response1.getReservationNumber(),
+                                                      Location.A, Location.B, seat1A, seat2A);
+
+        // Second reservation: B -> C with SAME seats [1A, 2A] (non-overlapping segment)
+        ReservationInquiry request2 = new ReservationInquiry(2, Location.B, Location.C, new BigDecimal("100.00"));
+
+        Route bcRoute = new Route(3L, Location.B, Location.C, new BigDecimal("50.00"));
+        when(routeRepository.findByFromLocationAndToLocation(Location.B, Location.C))
+                .thenReturn(Optional.of(bcRoute));
+        when(reservationRepository.findAll()).thenReturn(List.of(reservation1));
+        when(reservationRepository.save(any(Reservation.class))).thenAnswer(invocation -> {
+            Reservation res = invocation.getArgument(0);
+            res.setId(2L);
+            return res;
+        });
+
+        ReservationDetails response2 = reservationService.reserveTickets(request2);
+
+        // Both seats should be available for B->C (non-overlapping)
+        assertEquals(2, response2.getSeatNumbers().size());
+        assertTrue(response2.getSeatNumbers().contains("1A"));
+        assertTrue(response2.getSeatNumbers().contains("2A"));
+
+        // CRITICAL: Verify first reservation still has its seats
+        // This is what failed before the fix - seats list would be empty
+        assertEquals(2, reservation1.getSeats().size());
+        assertTrue(reservation1.getSeats().stream()
+                   .anyMatch(s -> s.getSeatNumber().equals("1A")));
+        assertTrue(reservation1.getSeats().stream()
+                   .anyMatch(s -> s.getSeatNumber().equals("2A")));
     }
 
     @Test

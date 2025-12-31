@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "seats")
 @Data
@@ -20,15 +23,14 @@ public class Seat {
     @Column(nullable = false, unique = true)
     private String seatNumber;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reservation_id")
+    @ManyToMany(mappedBy = "seats", fetch = FetchType.LAZY)
     @JsonIgnore
-    private Reservation reservation;
+    private List<Reservation> reservations = new ArrayList<>();
 
     // Constructor for creating seats without reservations (for testing)
     public Seat(Long id, String seatNumber) {
         this.id = id;
         this.seatNumber = seatNumber;
-        this.reservation = null;
+        this.reservations = new ArrayList<>();
     }
 }

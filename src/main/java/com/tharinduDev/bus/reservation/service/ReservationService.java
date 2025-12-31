@@ -95,7 +95,6 @@ public class ReservationService {
 
         // link seats to reservation
         for (Seat seat : assignedSeats) {
-            seat.setReservation(reservation);
             reservation.getSeats().add(seat);
         }
 
@@ -149,6 +148,16 @@ public class ReservationService {
         // Get all seats and reservations to check for overlaps
         List<Seat> allSeats = seatRepository.findAll();
         List<Reservation> allReservations = reservationRepository.findAll();
+
+        if(!allReservations.isEmpty()) {
+            for (Reservation res : allReservations) {
+                List<String> seatNumbers = res.getSeats().stream()
+                        .map(Seat::getSeatNumber)
+                        .collect(Collectors.toList());
+                System.out.println("Reservation " + res.getReservationNumber() +
+                        ": " + seatNumbers);
+            }
+        }
 
         // Find seats that overlap with the requested route
         List<Long> conflictingSeatIds = allReservations.stream()

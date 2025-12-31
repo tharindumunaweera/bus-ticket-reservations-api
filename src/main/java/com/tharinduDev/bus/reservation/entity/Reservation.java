@@ -23,7 +23,12 @@ public class Reservation {
     @Column(nullable = false, unique = true)
     private String reservationNumber;
 
-    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL)
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "reservation_seats",
+        joinColumns = @JoinColumn(name = "reservation_id"),
+        inverseJoinColumns = @JoinColumn(name = "seat_id")
+    )
     private List<Seat> seats = new ArrayList<>();
 
     @Column(nullable = false)

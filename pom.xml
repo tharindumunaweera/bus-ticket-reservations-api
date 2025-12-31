@@ -10,7 +10,8 @@
 	</parent>
 	<groupId>com.tharinduDev.bus</groupId>
 	<artifactId>Bus-ticketing-reservation</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
+	<packaging>jar</packaging>
 	<name>Bus-ticketing-reservation</name>
 	<description>Ticket Reservation Service For Bus Route</description>
 	<url/>
